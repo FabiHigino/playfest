@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PlayFest</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+</head>
+<body data-theme="default">
+  <div class="theme-pattern" aria-hidden="true"></div>
+  <div class="theme-glow" aria-hidden="true"></div>
+  <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- Container de Alertas na Tela -->
+  <div id="screenAlertContainer" class="screen-alert-container" aria-live="polite"></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-brand">
+        <div class="brand-badge" id="themeIconBadge" aria-hidden="true"></div>
+        <div>
+          <div class="brand-meta">
+            <span class="brand-pill">PlayFest</span>
+            <small id="headerThemeLabel">Tema do Evento</small>
+          </div>
+          <h1 id="headerEventTitle">PlayFest</h1>
+        </div>
+      </div>
+
+      <div id="topbarLiveActions" class="topbar-actions hidden">
+        <button type="button" class="btn btn-secondary" id="btnManageParticipants">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          Participantes (<span id="liveParticipantsCount">0</span>)
+        </button>
+        <button type="button" class="btn btn-danger" id="btnEndEvent">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+          Encerrar Evento
+        </button>
+      </div>
+    </div>
+    <div class="theme-banner-strip" aria-hidden="true"></div>
+  </header>
+
+  <main class="container">
+    <!-- ==================== TELA 1: CONFIGURAÇÃO ==================== -->
+    <section id="screenSetup" class="panel">
+      <div class="panel-header">
+        <h2>Configurar Evento</h2>
+        <p>Defina a temática, cadastre participantes, desafios e inicie o PlayFest.</p>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label for="inputEventTitle">Nome do Evento</label>
+          <input type="text" id="inputEventTitle" placeholder="Ex: Confraternização da Galera" />
+        </div>
+
+        <div class="form-group">
+          <label for="inputBoardSize">Quantidade de Números no Quadro</label>
+          <input type="number" id="inputBoardSize" min="1" max="100" value="1" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="selectTheme">Temática Visual</label>
+        <select id="selectTheme">
+          <option value="carnaval">Carnaval</option>
+          <option value="pascoa">Páscoa</option>
+          <option value="festa-junina">Festa Junina</option>
+          <option value="halloween">Halloween</option>
+          <option value="natal">Natal</option>
+          <option value="ano-novo">Ano Novo</option>
+          <option value="aniversario">Aniversário</option>
+          <option value="personalizado">Personalizado</option>
+        </select>
+      </div>
+
+      <div id="customThemePanel" class="custom-theme-panel hidden">
+        <div class="color-picker-item">
+          <label for="inputCustomPrimary">Cor Principal</label>
+          <input type="color" id="inputCustomPrimary" value="#6c5ce7" />
+        </div>
+        <div class="color-picker-item">
+          <label for="inputCustomAccent">Cor de Destaque</label>
+          <input type="color" id="inputCustomAccent" value="#fd79a8" />
+        </div>
+        <div class="color-picker-item">
+          <label for="inputCustomBg">Cor de Fundo</label>
+          <input type="color" id="inputCustomBg" value="#f5f6fa" />
+        </div>
+      </div>
+
+      <hr class="divider" />
+
+      <div class="grid-2">
+        <!-- Participantes -->
+        <div class="config-card">
+          <div class="config-card-header">
+            <h3>Participantes</h3>
+            <span class="count-pill" id="setupParticipantsCount">0</span>
+          </div>
+
+          <div class="input-row">
+            <input type="text" id="inputParticipantName" placeholder="Digite um nome e pressione Enter" />
+            <button type="button" class="btn btn-primary" id="btnAddParticipant">Adicionar</button>
+          </div>
+
+          <div class="file-upload-row">
+            <label class="file-label" for="inputParticipantsExcel">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              Importar Planilha
+            </label>
+            <input type="file" id="inputParticipantsExcel" accept=".xls,.xlsx,.csv" hidden />
+            <small class="hint">Coluna A com um nome por linha (cabeçalho Participantes opcional).</small>
+          </div>
+
+          <ul id="setupParticipantsList" class="chip-list"></ul>
+        </div>
+
+        <!-- Desafios -->
+        <div class="config-card">
+          <div class="config-card-header">
+            <h3>Desafios</h3>
+            <span class="hint">
+              Principais: <strong id="countMainChallenges">0</strong>/<strong id="limitMainChallenges">1</strong> • Secundários: <strong id="countSecondaryChallenges">0</strong>
+            </span>
+          </div>
+
+          <div class="tabs">
+            <button type="button" class="tab-btn active" data-tab="main">Principais</button>
+            <button type="button" class="tab-btn" data-tab="secondary">Secundários</button>
+          </div>
+
+          <div id="tabMainChallenges" class="tab-content">
+            <div class="input-row">
+              <input type="text" id="inputMainChallenge" placeholder="Novo desafio principal" />
+              <button type="button" class="btn btn-primary" id="btnAddMainChallenge">Adicionar</button>
+            </div>
+            <ul id="listMainChallenges" class="challenge-list"></ul>
+          </div>
+
+          <div id="tabSecondaryChallenges" class="tab-content hidden">
+            <div class="input-row">
+              <input type="text" id="inputSecondaryChallenge" placeholder="Novo desafio secundário..." />
+              <button type="button" class="btn btn-primary" id="btnAddSecondaryChallenge">Adicionar</button>
+            </div>
+            <ul id="listSecondaryChallenges" class="challenge-list"></ul>
+          </div>
+
+          <div class="file-upload-row">
+            <label class="file-label" for="inputChallengesExcel">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              Importar Desafios via Planilha
+            </label>
+            <input type="file" id="inputChallengesExcel" accept=".xls,.xlsx,.csv" hidden />
+            <small class="hint">
+              Coluna A = Principais (até <span id="hintLimitMainChallenges">12</span> itens) | Coluna B = Secundários.
+            </small>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-footer-center">
+        <button type="button" class="btn btn-accent btn-lg btn-glow" id="btnStartEvent">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+          Iniciar PlayFest
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== TELA 2: SORTEIO ==================== -->
+    <section id="screenDraw" class="panel hidden">
+      <div class="draw-stage">
+        <span class="badge" id="drawRoundBadge">Aguardando sorteio</span>
+        <h2 class="stage-heading">Quem vai encarar o desafio?</h2>
+
+        <div id="gameOverBanner" class="game-over-banner hidden">
+          <h3>Fim de Jogo</h3>
+          <p>Todas as cartas de desafio do quadro já foram reveladas e a brincadeira chegou ao fim.</p>
+          <button type="button" class="btn btn-danger btn-lg" id="btnEndEventFromDraw">
+            Encerrar e Resetar Evento
+          </button>
+        </div>
+
+        <div id="drawActiveArea" class="draw-active-area">
+          <div class="draw-display-frame">
+            <div class="draw-display-box" id="drawDisplayBox">
+              <span id="drawResultName">Clique para sortear</span>
+            </div>
+          </div>
+
+          <div class="draw-actions">
+            <button type="button" class="btn btn-accent btn-lg btn-glow" id="btnDrawParticipant">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="3"/><circle cx="8.5" cy="8.5" r="1" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1" fill="currentColor"/></svg>
+              Sortear Participante
+            </button>
+
+            <div id="drawPostActions" class="draw-post-actions hidden">
+              <button type="button" class="btn btn-secondary btn-lg" id="btnRedrawParticipant">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                Reiniciar Sorteio
+              </button>
+              <button type="button" class="btn btn-primary btn-lg btn-glow" id="btnOpenBoard">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+                Ir para o Quadro de Desafios
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="board-progress-pill">
+          Progresso do quadro: <strong id="openedCardsCount">0</strong> de <strong id="totalCardsCount">0</strong> cartas reveladas
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TELA 3: QUADRO DE DESAFIOS ==================== -->
+    <section id="screenBoard" class="panel hidden">
+      <div class="board-header">
+        <div>
+          <span class="badge badge-highlight">Vez de: <strong id="boardActiveParticipant">—</strong></span>
+          <h2 id="boardHeading">Escolha um número do quadro</h2>
+          <p id="boardTurnNotice" class="turn-notice hidden">
+            Carta escolhida nesta rodada. Você pode visualizar as cartas já abertas ou voltar para sortear o próximo participante.
+          </p>
+        </div>
+        <button type="button" class="btn btn-secondary" id="btnBackToDraw">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+          Voltar para o Sorteio
+        </button>
+      </div>
+
+      <div id="boardCardsGrid" class="board-cards-grid"></div>
+    </section>
+  </main>
+
+  <!-- ==================== MODAL: REVELAÇÃO DO DESAFIO ==================== -->
+  <div id="modalChallenge" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <span class="card-number-pill">#<span id="modalChallengeNumber">1</span></span>
+          <h3>Desafio Revelado</h3>
+        </div>
+        <button type="button" class="close-btn" id="btnCloseChallengeModal" aria-label="Fechar">&times;</button>
+      </div>
+      <p class="modal-subtitle">
+        <strong id="modalParticipantName">Participante</strong>, escolha uma das duas opções:
+      </p>
+
+      <div class="challenge-options">
+        <div class="challenge-option challenge-option-main">
+          <span class="option-tag">Desafio Principal</span>
+          <p id="modalMainChallengeText">—</p>
+        </div>
+        <div class="option-divider"><span>OU</span></div>
+        <div class="challenge-option challenge-option-secondary">
+          <span class="option-tag">Desafio Secundário</span>
+          <p id="modalSecondaryChallengeText">—</p>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-accent btn-lg" id="btnConfirmChallenge">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          Concluir e Voltar ao Sorteio
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: EDITAR PARTICIPANTES AO VIVO ==================== -->
+  <div id="modalParticipants" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Editar Participantes em Tempo Real</h3>
+        <button type="button" class="close-btn" id="btnCloseParticipantsModal" aria-label="Fechar">&times;</button>
+      </div>
+      <p class="hint">Adicione ou remova participantes sem perder os números já revelados no quadro.</p>
+
+      <div class="input-row">
+        <input type="text" id="inputLiveParticipant" placeholder="Nome do novo participante..." />
+        <button type="button" class="btn btn-primary" id="btnAddLiveParticipant">Adicionar</button>
+      </div>
+
+      <ul id="liveParticipantsList" class="chip-list"></ul>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CONFIRMAÇÃO DE ENCERRAMENTO ==================== -->
+  <div id="modalConfirmReset" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-card-compact">
+      <div class="modal-header">
+        <h3>Encerrar Evento</h3>
+        <button type="button" class="close-btn" id="btnCancelResetModal" aria-label="Fechar">&times;</button>
+      </div>
+      <p class="hint">Deseja encerrar o evento atual e apagar todas as configurações e cartas reveladas?</p>
+      <div class="modal-footer modal-footer-gap">
+        <button type="button" class="btn btn-secondary" id="btnCancelReset">Cancelar</button>
+        <button type="button" class="btn btn-danger" id="btnConfirmReset">Sim, encerrar evento</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
